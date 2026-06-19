@@ -1,0 +1,26 @@
+{
+  "stats": {
+    "total_documents": 11,
+    "total_pages": 575,
+    "total_chunks": 575,
+    "total_tokens": 29880,
+    "chunk_size": 256,
+    "chunk_overlap": 25,
+    "embedding_model": "nomic-embed-text",
+    "bm25_index_size": 230217,
+    "chromadb_index_size": 575,
+    "indexed_at": "2026-06-17T16:22:57.580854",
+    "index_duration_seconds": 167.91481450002175
+  },
+  "config": {
+    "corpus_path": "data\\corpus",
+    "chunk_size": 256,
+    "chunk_overlap": 25,
+    "embedding_model": "nomic-embed-text"
+  },
+  "paths": {
+    "bm25_index": "data\\index\\bm25_index.pkl",
+    "chromadb_index": "data\\index\\chromadb",
+    "sqlite_db": "data\\index\\metadata.db"
+  }
+}

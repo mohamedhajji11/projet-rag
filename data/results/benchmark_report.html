@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Benchmark RAG — P4 ENSAM</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ===== Reset & Base ===== */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+    font-family:'Segoe UI',system-ui,sans-serif;
+    background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+    min-height:100vh;color:#e0e0e0;padding:2rem;
+}
+h1{
+    text-align:center;font-size:2rem;font-weight:700;
+    background:linear-gradient(90deg,#a78bfa,#60a5fa,#34d399);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+    margin-bottom:.4rem;
+}
+.subtitle{text-align:center;color:#94a3b8;font-size:.95rem;margin-bottom:2rem;}
+section{
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+    border-radius:16px;padding:1.5rem;margin-bottom:1.8rem;
+    backdrop-filter:blur(10px);
+}
+section h2{font-size:1.2rem;margin-bottom:1rem;color:#a78bfa;}
+/* ===== Dashboard cards ===== */
+.cards{display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1.8rem;}
+.card{
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+    border-radius:12px;padding:1.2rem 1.5rem;flex:1;min-width:160px;
+    text-align:center;transition:transform .2s;
+}
+.card:hover{transform:translateY(-3px);}
+.card-icon{font-size:1.8rem;margin-bottom:.3rem;}
+.card-label{font-size:.75rem;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em;}
+.card-value{font-size:1.6rem;font-weight:700;color:#a78bfa;margin:.2rem 0;}
+.card-sub{font-size:.8rem;color:#60a5fa;}
+/* ===== Tables ===== */
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th{background:rgba(167,139,250,.15);color:#a78bfa;font-weight:600;
+    padding:.7rem 1rem;text-align:left;border-bottom:2px solid rgba(167,139,250,.3);}
+td{padding:.55rem 1rem;border-bottom:1px solid rgba(255,255,255,.06);}
+tr:hover td{background:rgba(255,255,255,.04);}
+.query-cell{max-width:380px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+             color:#94a3b8;font-size:.82rem;}
+/* ===== Charts ===== */
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
+.chart-container{
+    background:rgba(0,0,0,.3);border-radius:12px;padding:1rem;
+    position:relative;height:280px;
+}
+.chart-container canvas{max-height:250px;}
+.chart-container.wide{grid-column:span 2;height:320px;}
+.chart-container.wide canvas{max-height:290px;}
+/* ===== Badge ===== */
+.badge{padding:.15rem .55rem;border-radius:20px;font-size:.72rem;font-weight:600;
+        margin-left:.3rem;}
+/* ===== Method tag ===== */
+.method-tag{font-size:.82rem;color:#94a3b8;margin-bottom:.8rem;}
+code{background:rgba(255,255,255,.08);padding:.1rem .35rem;border-radius:4px;
+     font-size:.82rem;color:#60a5fa;}
+/* ===== Footer ===== */
+footer{text-align:center;color:#475569;font-size:.8rem;margin-top:2rem;}
+@media(max-width:700px){
+    .charts-grid{grid-template-columns:1fr;}
+    .chart-container.wide{grid-column:span 1;}
+}
+</style>
+</head>
+<body>
+
+<h1>🔬 Benchmark RAG — P4 Hybride Contextualisé</h1>
+<p class="subtitle">Étudiant : HAJJI Mohamed (T22002) — Module : IA Agentique — ENSAM &nbsp;|&nbsp; Généré le 17/06/2026 16:14</p>
+
+<!-- Dashboard cards -->
+<div class="cards">
+
+        <div class="card">
+            <div class="card-icon">📊</div>
+            <div class="card-label">Questions évaluées</div>
+            <div class="card-value">30</div>
+            <div class="card-sub">1 variantes</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">⚡</div>
+            <div class="card-label">Plus rapide</div>
+            <div class="card-value">V1</div>
+            <div class="card-sub">0 ms</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🎯</div>
+            <div class="card-label">Meilleure Precision</div>
+            <div class="card-value">V1</div>
+            <div class="card-sub">0.427</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">📈</div>
+            <div class="card-label">Meilleur MRR</div>
+            <div class="card-value">V1</div>
+            <div class="card-sub">0.765</div>
+        </div>
+        <div class="card">
+            <div class="card-icon">🔬</div>
+            <div class="card-label">Meilleur RAGAS</div>
+            <div class="card-value">V1</div>
+            <div class="card-sub">Score: 0.537</div>
+        </div>
+</div>
+
+<!-- Summary table -->
+<section>
+    <h2>📋 Tableau Comparatif des Variantes</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Variante</th><th>Queries</th><th>Latence (ms)</th>
+                <th>Precision@K</th><th>MRR</th><th>Recall</th>
+                <th>Faithfulness</th><th>Ans. Relev.</th><th>Ctx Prec.</th><th>RAGAS ▲</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><strong>V1</strong></td><td>30</td><td style="color:#facc15"><strong>0.3</strong></td><td style="color:#f87171">0.427 <span class="badge" style="background:#f87171;color:#000">Insuffisant</span></td><td style="color:#facc15">0.765</td><td style="color:#fb923c">0.611</td><td style="color:#fb923c">0.548</td><td style="color:#fb923c">0.562</td><td style="color:#f87171">0.427</td><td style="color:#fb923c"><strong>0.537</strong></td></tr>
+        </tbody>
+    </table>
+</section>
+
+<!-- Charts -->
+<section>
+    <h2>📊 Visualisations</h2>
+    <div class="charts-grid">
+        <div class="chart-container">
+            <canvas id="latencyChart"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="precisionChart"></canvas>
+        </div>
+        <div class="chart-container wide">
+            <canvas id="radarChart"></canvas>
+        </div>
+    </div>
+</section>
+
+
+        <section>
+            <h2>🔬 Métriques RAGAS (LLM-as-Judge)</h2>
+            <p class="method-tag">Méthode : <code>proxy-from-retrieval-csv</code>
+            — Backend : <code>none</code></p>
+            <table>
+                <thead><tr><th>Métrique</th><th>Score Global</th><th>Qualité</th></tr></thead>
+                <tbody><tr><td>Faithfulness</td><td style="color:#fb923c"><strong>0.5478</strong></td><td><span class="badge" style="background:#fb923c;color:#000">Acceptable</span></td></tr><tr><td>Answer Relevancy</td><td style="color:#fb923c"><strong>0.5620</strong></td><td><span class="badge" style="background:#fb923c;color:#000">Acceptable</span></td></tr><tr><td>Context Precision</td><td style="color:#f87171"><strong>0.4267</strong></td><td><span class="badge" style="background:#f87171;color:#000">Insuffisant</span></td></tr><tr><td>Context Recall</td><td style="color:#fb923c"><strong>0.6111</strong></td><td><span class="badge" style="background:#fb923c;color:#000">Acceptable</span></td></tr><tr><td>Ragas Score</td><td style="color:#fb923c"><strong>0.5369</strong></td><td><span class="badge" style="background:#fb923c;color:#000">Acceptable</span></td></tr></tbody>
+            </table>
+            <div class="chart-container">
+                <canvas id="ragasChart"></canvas>
+            </div>
+        </section>
+        
+
+<!-- Per-question table -->
+<section>
+    <h2>🗂️ Détail par Question (aperçu)</h2>
+    <table>
+        <thead>
+            <tr><th>#</th><th>Question</th><th>Variante</th>
+                <th>Precision</th><th>MRR</th><th>Latence (ms)</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>1</td><td class="query-cell">Quelle est la formule de la fonction sigmoïde ?</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>2</td><td class="query-cell">Quelle est la dérivée de la fonction sigmoïde ?</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>3</td><td class="query-cell">Quelle est la formule de ReLU ?</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#fb923c">0.500</td><td>0</td></tr><tr><td>4</td><td class="query-cell">Quelle est la dérivée de ReLU pour x > 0 ?</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#f87171">0.333</td><td>0</td></tr><tr><td>5</td><td class="query-cell">Que signifie BM25 ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>6</td><td class="query-cell">Quelle est la valeur par défaut du paramètre k dans RRF ?</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>7</td><td class="query-cell">Quels sont les paramètres par défaut de l'optimiseur Adam ?</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>8</td><td class="query-cell">Quel est l'objectif de la Batch Normalization ?</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>9</td><td class="query-cell">Quelle métrique RAGAS mesure les hallucinations ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>10</td><td class="query-cell">Qu'est-ce que le vanishing gradient ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#f87171">0.250</td><td>0</td></tr><tr><td>11</td><td class="query-cell">Quelle est la différence entre Softmax et Sigmoid pour la classification multicl</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#f87171">0.333</td><td>0</td></tr><tr><td>12</td><td class="query-cell">Pourquoi le retrieval hybride surpasse-t-il le retrieval lexical seul sur un cor</td><td>V1</td><td style="color:#f87171">0.000</td><td style="color:#f87171">0.000</td><td>0</td></tr><tr><td>13</td><td class="query-cell">Quel est l'impact d'un chunk_size trop grand sur le pipeline RAG ?</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#f87171">0.200</td><td>0</td></tr><tr><td>14</td><td class="query-cell">Dans la formule d'attention Attention(Q</td><td>V1</td><td style="color:#f87171">0.000</td><td style="color:#f87171">0.000</td><td>0</td></tr><tr><td>15</td><td class="query-cell">En quoi les connexions résiduelles (ResNet) résolvent-elles le vanishing gradien</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#fb923c">0.500</td><td>0</td></tr><tr><td>16</td><td class="query-cell">Dans le TD1 exercice 1 quelle est la sortie du réseau (forward pass) ?</td><td>V1</td><td style="color:#facc15">0.800</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>17</td><td class="query-cell">Dans le TD1 exercice 1 quelle est la valeur de la loss MSE ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>18</td><td class="query-cell">Dans le TD1 exercice 2 que se passe-t-il avec un learning rate de 1.0 ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>19</td><td class="query-cell">Dans le TD2 exercice 2 quel document arrive en tête après fusion RRF ?</td><td>V1</td><td style="color:#facc15">0.800</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>20</td><td class="query-cell">Dans le TD2 exercice 3 quel est le score de Faithfulness calculé ?</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>21</td><td class="query-cell">D'après le TD1 exercice 3 quel est l'impact du vanishing gradient sur l'apprenti</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>1</td></tr><tr><td>22</td><td class="query-cell">D'après le TD2 exercice 1 pourquoi BM25 échoue-t-il sur la requête 'représentati</td><td>V1</td><td style="color:#facc15">0.800</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>23</td><td class="query-cell">Selon l'examen 2024 quelle est la différence de faithfulness entre V1 et V3 ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>24</td><td class="query-cell">Selon l'examen 2024 quel est le taux d'hallucination de la variante V1 ?</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>25</td><td class="query-cell">D'après l'examen 2024 pourquoi un meilleur retrieval réduit-il les hallucination</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#fb923c">0.500</td><td>0</td></tr><tr><td>26</td><td class="query-cell">D'après l'examen 2024 quel risque court-on en construisant le goldset après avoi</td><td>V1</td><td style="color:#f87171">0.200</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>27</td><td class="query-cell">En combinant le cours 03 et le TD02 expliquez pourquoi un score de faithfulness </td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>28</td><td class="query-cell">D'après le cours 01 et l'examen 2024 pourquoi Adam est-il préféré à SGD pour ent</td><td>V1</td><td style="color:#facc15">0.800</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>29</td><td class="query-cell">En combinant cours 02 et cours 03 expliquez comment les embeddings sentence-tran</td><td>V1</td><td style="color:#fb923c">0.600</td><td style="color:#4ade80">1.000</td><td>0</td></tr><tr><td>30</td><td class="query-cell">En combinant TD01 TD02 et cours 03 proposez une explication du lien entre la qua</td><td>V1</td><td style="color:#f87171">0.400</td><td style="color:#f87171">0.333</td><td>0</td></tr>
+        </tbody>
+    </table>
+</section>
+
+<footer>
+    P4 RAG Hybride Contextualisé — ENSAM — IA Agentique |
+    <a href="ragas_report.json" style="color:#60a5fa">ragas_report.json</a> &nbsp;|&nbsp;
+    <a href="figures/visual_report.md" style="color:#60a5fa">visual_report.md</a>
+</footer>
+
+<script>
+
+    // Latency chart
+    new Chart(document.getElementById('latencyChart'), {
+        type: 'bar',
+        data: {
+            labels: ["V1"],
+            datasets: [{
+                label: 'Latence (ms)',
+                data: [0.3],
+                backgroundColor: ["#4E79A7"],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: '#e0e0e0' }, grid: { color: '#0f3460' } },
+                y: { ticks: { color: '#e0e0e0' }, grid: { color: '#0f3460' } }
+            }
+        }
+    });
+
+    // Precision/MRR/Recall grouped bar chart
+    new Chart(document.getElementById('precisionChart'), {
+        type: 'bar',
+        data: {
+            labels: ["V1"],
+            datasets: [
+                {
+                    label: 'Precision@K',
+                    data: [0.427],
+                    backgroundColor: '#4E79A7cc',
+                    borderColor: '#4E79A7', borderWidth: 1, borderRadius: 4
+                },
+                {
+                    label: 'MRR',
+                    data: [0.765],
+                    backgroundColor: '#59A14Fcc',
+                    borderColor: '#59A14F', borderWidth: 1, borderRadius: 4
+                },
+                {
+                    label: 'Recall',
+                    data: [0.611],
+                    backgroundColor: '#F28E2Bcc',
+                    borderColor: '#F28E2B', borderWidth: 1, borderRadius: 4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#e0e0e0' } } },
+            scales: {
+                x: { ticks: { color: '#e0e0e0' }, grid: { color: '#0f3460' } },
+                y: { min: 0, max: 1.05, ticks: { color: '#e0e0e0' },
+                       grid: { color: '#0f3460' } }
+            }
+        }
+    });
+
+    // Radar
+    new Chart(document.getElementById('radarChart'), {
+        type: 'radar',
+        data: {
+            labels: ['Precision', 'MRR', 'Recall', 'Speed'],
+            datasets: [{"label":"V1","data":[0.427, 0.765, 0.611, 0.0],"borderColor":"#4E79A7","backgroundColor":"#4E79A722","borderWidth":2}]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#e0e0e0' } } },
+            scales: {
+                r: {
+                    min: 0, max: 1,
+                    ticks: { color: '#e0e0e0', backdropColor: 'transparent' },
+                    grid: { color: '#0f3460' },
+                    pointLabels: { color: '#e0e0e0', font: { size: 11 } }
+                }
+            }
+        }
+    });
+    
+        // RAGAS chart
+        new Chart(document.getElementById('ragasChart'), {
+            type: 'bar',
+            data: {
+                labels: ["Faithfulness", "Ans. Relevancy", "Ctx Precision", "Ctx Recall"],
+                datasets: [{"label":"V1","data":[0.548, 0.562, 0.427, 0.611],"backgroundColor":"#4E79A7cc","borderColor":"#4E79A7","borderWidth":1}]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: '#e0e0e0' } },
+                    annotation: {}
+                },
+                scales: {
+                    x: { ticks: { color: '#e0e0e0' }, grid: { color: '#0f3460' } },
+                    y: { min: 0, max: 1.05, ticks: { color: '#e0e0e0' },
+                           grid: { color: '#0f3460' } }
+                }
+            }
+        });
+        
+    
+</script>
+</body>
+</html>

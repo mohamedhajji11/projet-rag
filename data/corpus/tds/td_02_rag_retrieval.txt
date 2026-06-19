@@ -1,0 +1,136 @@
+ENSAM Meknès — Module IA Agentique 4A
+TD 02 : Implémentation RAG — Retrieval et Évaluation
+Auteur : Prof. Hajji Tarik
+
+=============================================================
+EXERCICE 1 : Calcul BM25 Manuel
+=============================================================
+
+Corpus de 3 documents (simplifiés) :
+    D1 : "le réseau de neurones apprend les features automatiquement"
+    D2 : "le réseau convolutif apprend des features visuelles"
+    D3 : "l'attention transforme les features en représentations contextuelles"
+
+Requête Q : "réseau features"
+Paramètres BM25 : k1=1.5, b=0.75
+
+Question 1a : Calculez IDF("réseau") et IDF("features").
+Question 1b : Calculez BM25(D1, Q) et BM25(D2, Q).
+Question 1c : Quel document est le plus pertinent selon BM25 ?
+Question 1d : La requête "représentations vectorielles" serait-elle bien traitée par BM25 ?
+
+CORRECTION EXERCICE 1 :
+
+1a — IDF :
+    N = 3 documents
+    "réseau" apparaît dans D1, D2 → df = 2
+    IDF("réseau") = log((3-2+0.5)/(2+0.5)) = log(1.5/2.5) = log(0.6) = -0.511
+
+    "features" apparaît dans D1, D2, D3 → df = 3
+    IDF("features") = log((3-3+0.5)/(3+0.5)) = log(0.5/3.5) = log(0.143) = -1.946
+
+    Note : Des IDF négatifs indiquent des termes très fréquents (peu discriminants).
+    En pratique, BM25 utilise IDF = log(1 + (N-df+0.5)/(df+0.5)) pour éviter les valeurs négatives.
+
+1b — BM25(D1, Q) avec formule positive :
+    |D1| = 8 tokens, avgdl = (8+8+7)/3 = 7.67
+    f("réseau", D1) = 1, f("features", D1) = 1
+
+    score_réseau = IDF_pos("réseau") * (1*(1.5+1))/(1+1.5*(1-0.75+0.75*8/7.67))
+                 = IDF * 2.5 / (1+1.5*1.03) = IDF * 2.5 / 2.545 ≈ IDF * 0.98
+
+    BM25(D2, Q) aura un score similaire car D2 contient aussi "réseau" et "features".
+    D1 et D2 sont quasi-équivalents pour cette requête.
+
+1c — Résultat : D1 et D2 sont les plus pertinents (score identique).
+     D3 n'est pas retourné car il ne contient pas "réseau".
+
+1d — Requête "représentations vectorielles" :
+     "représentations" → présent uniquement dans D3.
+     "vectorielles" → absent de tout le corpus !
+     BM25 retournera D3 uniquement, avec un score faible pour "représentations".
+     Il raterait complètement la relation sémantique entre "features" et "représentations".
+     → Limite fondamentale du retrieval lexical : synonymes et paraphrases non gérés.
+
+=============================================================
+EXERCICE 2 : Reciprocal Rank Fusion (RRF)
+=============================================================
+
+Deux retrievers ont retourné les résultats suivants pour la même requête :
+
+BM25 (rangs)    : [D2, D1, D4, D3, D5]
+Dense (rangs)   : [D1, D3, D2, D5, D4]
+
+Question 2a : Calculez le score RRF de chaque document avec k=60.
+Question 2b : Quel est l'ordre final après fusion RRF ?
+Question 2c : Quelle est l'intuition derrière RRF ?
+
+CORRECTION EXERCICE 2 :
+
+2a — Score RRF(d) = somme(1/(k + rang)) :
+
+    D1 : BM25 rang=2, Dense rang=1
+         RRF(D1) = 1/(60+2) + 1/(60+1) = 1/62 + 1/61 = 0.01613 + 0.01639 = 0.03252
+
+    D2 : BM25 rang=1, Dense rang=3
+         RRF(D2) = 1/(60+1) + 1/(60+3) = 1/61 + 1/63 = 0.01639 + 0.01587 = 0.03226
+
+    D3 : BM25 rang=4, Dense rang=2
+         RRF(D3) = 1/(60+4) + 1/(60+2) = 1/64 + 1/62 = 0.01563 + 0.01613 = 0.03176
+
+    D4 : BM25 rang=3, Dense rang=5
+         RRF(D4) = 1/(60+3) + 1/(60+5) = 1/63 + 1/65 = 0.01587 + 0.01538 = 0.03125
+
+    D5 : BM25 rang=5, Dense rang=4
+         RRF(D5) = 1/(60+5) + 1/(60+4) = 1/65 + 1/64 = 0.01538 + 0.01563 = 0.03101
+
+2b — Ordre final RRF : [D1 (0.03252), D2 (0.03226), D3 (0.03176), D4 (0.03125), D5 (0.03101)]
+
+2c — Intuition :
+     RRF récompense les documents qui apparaissent en tête de PLUSIEURS listes.
+     D1 est 2ème chez BM25 ET 1er chez Dense → gagne le premier rang.
+     D2 est 1er chez BM25 mais seulement 3ème chez Dense → perd légèrement.
+     Robustesse : un document très bien classé par un seul retriever est pénalisé
+     s'il est ignoré par l'autre. Cela réduit les faux positifs.
+
+=============================================================
+EXERCICE 3 : Calcul de Faithfulness
+=============================================================
+
+Question posée : "Quelle est la dérivée de ReLU ?"
+Contexte récupéré (chunks) :
+    C1 : "La dérivée de ReLU vaut 1 pour x > 0, et 0 pour x < 0."
+    C2 : "ReLU est la fonction d'activation la plus populaire pour les réseaux profonds."
+
+Réponse générée par le LLM :
+    "La dérivée de ReLU est 1 quand x est positif, 0 quand x est négatif,
+     et elle n'est pas définie en x=0. ReLU évite le vanishing gradient
+     grâce à sa dérivée constante de 1 pour les valeurs positives."
+
+Question 3a : Identifiez chaque affirmation de la réponse.
+Question 3b : Vérifiez si chaque affirmation est supportée par le contexte.
+Question 3c : Calculez le score de Faithfulness.
+
+CORRECTION EXERCICE 3 :
+
+3a — Affirmations :
+    A1 : "La dérivée de ReLU est 1 quand x est positif"
+    A2 : "La dérivée de ReLU est 0 quand x est négatif"
+    A3 : "Elle n'est pas définie en x=0"
+    A4 : "ReLU évite le vanishing gradient grâce à sa dérivée constante de 1"
+
+3b — Vérification :
+    A1 : Supportée par C1 ("vaut 1 pour x > 0") ✓
+    A2 : Supportée par C1 ("0 pour x < 0") ✓
+    A3 : NON supportée par le contexte. C1 ne mentionne pas x=0. HALLUCINATION.
+    A4 : Partiellement. C1 mentionne la dérivée de 1, mais le lien avec vanishing gradient
+         n'est pas dans les chunks fournis. HALLUCINATION PARTIELLE.
+
+3c — Faithfulness :
+     Affirmations totales : 4
+     Affirmations supportées : 2 (A1, A2)
+     Faithfulness = 2/4 = 0.50
+
+     Ce score est insuffisant (objectif > 0.78).
+     Cause : le LLM a ajouté des connaissances non présentes dans le contexte.
+     Solution : renforcer le prompt système → "Réponds UNIQUEMENT à partir des extraits fournis."

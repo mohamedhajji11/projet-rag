@@ -1,0 +1,146 @@
+ENSAM Meknès — Module IA Agentique 4A
+Cours 03 : RAG — Retrieval-Augmented Generation
+Auteur : Prof. Hajji Tarik
+
+=============================================================
+1. MOTIVATION ET DÉFINITION
+=============================================================
+
+Le RAG (Retrieval-Augmented Generation) est une architecture qui augmente un LLM
+avec une base de connaissances externe interrogeable dynamiquement.
+
+Référence fondatrice : Lewis et al. (2020) — "Retrieval-Augmented Generation
+for Knowledge-Intensive NLP Tasks" (Facebook AI Research).
+
+Problème résolu : un LLM seul hallucine lorsqu'il ne connaît pas la réponse.
+Le RAG lui fournit les passages pertinents avant de générer, ancrant la réponse
+dans des sources vérifiables.
+
+=============================================================
+2. PIPELINE RAG STANDARD
+=============================================================
+
+Le pipeline RAG se décompose en deux phases principales :
+
+Phase 1 — Indexation (offline, une seule fois) :
+    Documents → Chunking → Embedding → Stockage dans base vectorielle
+
+Phase 2 — Retrieval + Generation (online, à chaque question) :
+    Question → Embedding → Recherche → Top-K chunks → Prompt → LLM → Réponse
+
+=============================================================
+3. STRATÉGIES DE RETRIEVAL
+=============================================================
+
+3.1 Retrieval Lexical — BM25
+BM25 (Best Match 25) est une amélioration de TF-IDF. Score d'un document D pour une requête Q :
+
+    BM25(D, Q) = somme sur les termes t : IDF(t) * (f(t,D) * (k1+1)) / (f(t,D) + k1*(1-b+b*|D|/avgdl))
+
+Paramètres : k1=1.5 (saturation de fréquence), b=0.75 (normalisation longueur)
+avgdl : longueur moyenne des documents
+
+Avantages : rapide, déterministe, robuste sur les termes rares et acronymes.
+Inconvénients : ne comprend pas la sémantique. "voiture" ≠ "automobile".
+Bibliothèque Python : rank-bm25
+
+3.2 Retrieval Dense
+Chaque chunk est transformé en vecteur dense (embedding).
+La requête est aussi vectorisée. On cherche les K vecteurs les plus proches.
+
+Mesure : similarité cosinus ou produit scalaire.
+Base vectorielle : ChromaDB (simple), FAISS (performant), Qdrant (scalable).
+
+Avantages : comprend le sens, les paraphrases, les synonymes.
+Inconvénients : peut rater les termes très spécifiques, sensible au modèle d'embedding.
+
+3.3 Retrieval Hybride
+Combine BM25 et dense. Fusion par Reciprocal Rank Fusion (RRF) :
+
+    score_RRF(d) = somme sur chaque retriever r : 1 / (k + rank_r(d))
+
+k = 60 par défaut (constante de stabilisation).
+
+La RRF est non-paramétrique : pas d'entraînement nécessaire, robuste sur différents domaines.
+C'est la stratégie qui donne généralement les meilleurs résultats sur les corpus hétérogènes.
+
+=============================================================
+4. CHUNKING — STRATÉGIES DE DÉCOUPAGE
+=============================================================
+
+Le chunking est une décision critique : un mauvais chunking dégrade le RAG
+indépendamment de la qualité du modèle.
+
+4.1 Fixed-size Chunking
+Découpage à N tokens avec overlap O.
+Exemple : chunk_size=256, overlap=25 (10%).
+
+Avantages : simple, prévisible.
+Inconvénients : peut couper une phrase à mi-chemin, perd le contexte.
+
+4.2 Sentence Chunking
+Chaque phrase est un chunk. Utilise NLTK ou spaCy pour la segmentation.
+Avantages : chunks cohérents sémantiquement.
+Inconvénients : trop court pour certains contextes, coûteux à indexer.
+
+4.3 Recursive Character Splitting (LangChain)
+Découpe d'abord par \n\n (paragraphes), puis \n (lignes), puis ". " (phrases).
+C'est la stratégie recommandée pour les corpus académiques francophones.
+
+4.4 Semantic Chunking
+Regroupe des phrases proches sémantiquement dans le même chunk.
+Plus complexe mais potentiellement meilleur sur des corpus structurés.
+
+Impact de la taille des chunks :
+- Chunks trop petits (< 64 tokens) : manque de contexte, scores de faithfulness faibles
+- Chunks trop grands (> 512 tokens) : bruit dans le contexte, LLM saturé
+- Optimal observé empiriquement : 128 à 256 tokens pour corpus académiques
+
+=============================================================
+5. ÉVALUATION RAG — FRAMEWORK RAGAS
+=============================================================
+
+RAGAS (RAG Assessment) est le standard d'évaluation des pipelines RAG.
+
+5.1 Faithfulness
+Mesure si chaque affirmation de la réponse est supportée par le contexte récupéré.
+Formule : nb_affirmations_supportées / nb_affirmations_totales
+Objectif : > 0.80 (ou > 0.78 sur CPU contraint)
+
+5.2 Answer Relevancy
+Mesure si la réponse répond à la question posée.
+Méthode : générer des questions à partir de la réponse, mesurer la similarité avec la question originale.
+
+5.3 Context Precision
+Parmi les chunks récupérés, quelle fraction est vraiment utile ?
+Chunks inutiles dans le contexte = bruit pour le LLM.
+
+5.4 Context Recall
+Tous les chunks nécessaires à la réponse ont-ils été récupérés ?
+Un context recall faible = réponse incomplète ou hallucinée.
+
+5.5 Taux d'Hallucination
+Proportion d'affirmations non supportées par les sources.
+Calcul : 1 - Faithfulness.
+Objectif : < 15% (ou < 18% sur CPU contraint avec modèle quantisé).
+
+=============================================================
+6. VARIANTES AVANCÉES
+=============================================================
+
+6.1 Query Rewriting
+Le LLM reformule la question avant le retrieval pour la rendre plus précise.
+Peut générer N variantes et fusionner les résultats.
+
+6.2 Reranking avec Cross-Encoder
+Après le retrieval, un cross-encoder re-score chaque chunk par rapport à la question.
+Modèle : cross-encoder/ms-marco-MiniLM-L-6-v2 (léger, CPU-compatible).
+Améliore la précision mais augmente la latence.
+
+6.3 Contextual Retrieval (Anthropic, 2024)
+Chaque chunk est enrichi d'un résumé de son document source avant indexation.
+Améliore significativement le context recall, surtout sur les chunks courts.
+
+6.4 Multi-hop RAG
+Pour les questions nécessitant plusieurs sources, le système effectue plusieurs
+passes de retrieval en chaîne, chaque réponse intermédiaire guidant la suivante.

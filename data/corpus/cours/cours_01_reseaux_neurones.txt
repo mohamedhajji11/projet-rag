@@ -1,0 +1,157 @@
+ENSAM Meknès — Module IA Agentique 4A
+Cours 01 : Réseaux de Neurones Artificiels
+Auteur : Prof. Hajji Tarik
+
+=============================================================
+1. INTRODUCTION AUX RÉSEAUX DE NEURONES
+=============================================================
+
+Un réseau de neurones artificiel (RNA) est un modèle computationnel inspiré du cerveau humain.
+Il est constitué d'unités de calcul appelées neurones artificiels, organisées en couches
+et reliées par des connexions pondérées appelées poids synaptiques.
+
+Le neurone artificiel reçoit plusieurs entrées x1, x2, ..., xn, chacune multipliée par un
+poids wi correspondant. La somme pondérée est passée dans une fonction d'activation f
+pour produire la sortie y :
+
+    y = f( somme(wi * xi) + b )
+
+où b est le biais (bias), un terme constant qui décale le seuil d'activation.
+
+=============================================================
+2. FONCTIONS D'ACTIVATION
+=============================================================
+
+2.1 Fonction Sigmoïde
+La fonction sigmoïde transforme toute entrée réelle en une valeur entre 0 et 1 :
+    sigma(x) = 1 / (1 + exp(-x))
+
+Dérivée : sigma'(x) = sigma(x) * (1 - sigma(x))
+
+Avantages : sortie interprétable comme une probabilité, dérivable partout.
+Inconvénients : problème du gradient qui s'évanouit (vanishing gradient) pour |x| > 4.
+
+2.2 Fonction ReLU (Rectified Linear Unit)
+    ReLU(x) = max(0, x)
+
+Dérivée : 1 si x > 0, 0 sinon.
+
+Avantages : calcul rapide, pas de vanishing gradient pour les valeurs positives.
+Inconvénients : problème du "neurone mort" (dying ReLU) si x reste toujours négatif.
+
+2.3 Fonction Softmax
+Utilisée en couche de sortie pour la classification multiclasse :
+    softmax(xi) = exp(xi) / somme(exp(xj)) pour tout j
+
+La softmax garantit que la somme des sorties vaut 1, ce qui permet une interprétation
+probabiliste des classes.
+
+2.4 Fonction Tanh
+    tanh(x) = (exp(x) - exp(-x)) / (exp(x) + exp(-x))
+
+Sortie entre -1 et 1. Moins sujette au vanishing gradient que sigmoid, mais toujours présent.
+
+=============================================================
+3. ARCHITECTURE MULTICOUCHE (MLP)
+=============================================================
+
+Un Perceptron Multicouche (MLP) est composé de :
+- Une couche d'entrée : reçoit les features brutes
+- Une ou plusieurs couches cachées : apprennent des représentations intermédiaires
+- Une couche de sortie : produit la prédiction finale
+
+La profondeur du réseau désigne le nombre de couches cachées.
+La largeur désigne le nombre de neurones par couche.
+
+Règle générale : commencer avec 2 couches cachées de taille (n_features * 2).
+
+=============================================================
+4. PROPAGATION AVANT (FORWARD PROPAGATION)
+=============================================================
+
+Pour une couche l avec matrice de poids W(l) et biais b(l) :
+    Z(l) = W(l) * A(l-1) + b(l)
+    A(l) = f(Z(l))
+
+où A(0) = X (les données d'entrée) et f est la fonction d'activation de la couche l.
+
+La propagation avant calcule séquentiellement les activations de chaque couche
+jusqu'à produire la sortie finale Y_hat.
+
+=============================================================
+5. FONCTION DE PERTE (LOSS FUNCTION)
+=============================================================
+
+5.1 Erreur Quadratique Moyenne (MSE) — régression
+    MSE = (1/n) * somme((yi - y_hat_i)^2)
+
+5.2 Entropie Croisée Binaire — classification binaire
+    BCE = -(1/n) * somme(yi * log(y_hat_i) + (1-yi) * log(1 - y_hat_i))
+
+5.3 Entropie Croisée Catégorielle — classification multiclasse
+    CCE = -(1/n) * somme(yi * log(y_hat_i))
+
+Le choix de la loss function dépend du type de problème.
+Pour la classification, l'entropie croisée est toujours préférée au MSE.
+
+=============================================================
+6. RÉTROPROPAGATION (BACKPROPAGATION)
+=============================================================
+
+La rétropropagation calcule le gradient de la loss par rapport à chaque poids
+en utilisant la règle de la chaîne (chain rule) :
+
+    dL/dW(l) = dL/dA(l) * dA(l)/dZ(l) * dZ(l)/dW(l)
+
+Algorithme :
+1. Calculer la loss L sur un batch
+2. Calculer dL/dA(L) (gradient en sortie)
+3. Rétropropager couche par couche vers l'entrée
+4. Mettre à jour chaque poids : W = W - lr * dL/dW
+
+Le vanishing gradient se produit quand les gradients des couches profondes
+tendent vers 0 car les dérivées de sigmoid/tanh sont < 1, et leur produit
+sur plusieurs couches devient exponentiellement petit.
+
+=============================================================
+7. OPTIMISATION
+=============================================================
+
+7.1 Descente de Gradient Stochastique (SGD)
+    W = W - lr * gradient(L, W)
+    lr : learning rate (taux d'apprentissage), typiquement 0.001 à 0.1
+
+7.2 Adam (Adaptive Moment Estimation)
+Adam combine momentum et RMSProp :
+    m = beta1 * m + (1-beta1) * gradient          (premier moment)
+    v = beta2 * v + (1-beta2) * gradient^2        (deuxième moment)
+    W = W - lr * m_hat / (sqrt(v_hat) + epsilon)
+
+Valeurs par défaut : beta1=0.9, beta2=0.999, epsilon=1e-8, lr=0.001
+Adam est l'optimiseur par défaut pour la majorité des architectures modernes.
+
+7.3 Learning Rate Scheduling
+Réduire le learning rate au cours de l'entraînement améliore la convergence :
+- Step decay : réduire lr par facteur 0.1 tous les N epochs
+- Cosine annealing : lr suit une courbe cosinus
+- ReduceLROnPlateau : réduire lr si la validation loss ne s'améliore plus
+
+=============================================================
+8. RÉGULARISATION
+=============================================================
+
+8.1 L2 Regularization (Weight Decay)
+Pénalise les poids élevés : Loss_total = Loss + lambda * somme(w^2)
+Empêche l'overfitting en forçant les poids vers 0.
+
+8.2 Dropout
+Désactive aléatoirement une fraction p de neurones à chaque forward pass.
+Taux typique : p = 0.2 à 0.5 selon la profondeur du réseau.
+Désactivé pendant l'inférence.
+
+8.3 Batch Normalization
+Normalise les activations de chaque couche :
+    x_norm = (x - mean(x)) / sqrt(var(x) + epsilon)
+    y = gamma * x_norm + beta
+
+Accélère l'entraînement, réduit la sensibilité au learning rate.

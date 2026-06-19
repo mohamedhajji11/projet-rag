@@ -1,0 +1,133 @@
+ENSAM Meknès — Module IA Agentique 4A
+TD 01 : Rétropropagation et Descente de Gradient
+Auteur : Prof. Hajji Tarik
+
+=============================================================
+EXERCICE 1 : Calcul Manuel du Gradient
+=============================================================
+
+Soit un réseau de neurones simple à une couche cachée :
+- Entrée : x = 2.0
+- Poids couche 1 : w1 = 0.5, biais b1 = 0.1
+- Activation : ReLU
+- Poids couche 2 : w2 = 0.8, biais b2 = 0.0
+- Activation sortie : identité (régression)
+- Cible : y = 1.5
+- Loss : MSE
+
+Question 1a : Calculez la sortie du réseau (forward pass).
+Question 1b : Calculez la loss MSE.
+Question 1c : Calculez le gradient dL/dw2 par rétropropagation.
+Question 1d : Calculez le gradient dL/dw1 par rétropropagation.
+
+CORRECTION EXERCICE 1 :
+
+1a — Forward Pass :
+    z1 = w1 * x + b1 = 0.5 * 2.0 + 0.1 = 1.1
+    a1 = ReLU(z1) = ReLU(1.1) = 1.1    (car 1.1 > 0)
+    z2 = w2 * a1 + b2 = 0.8 * 1.1 + 0.0 = 0.88
+    y_hat = z2 = 0.88
+
+1b — Loss MSE :
+    L = (y - y_hat)^2 = (1.5 - 0.88)^2 = (0.62)^2 = 0.3844
+
+1c — Gradient dL/dw2 :
+    dL/dy_hat = 2 * (y_hat - y) = 2 * (0.88 - 1.5) = -1.24
+    dy_hat/dw2 = a1 = 1.1
+    dL/dw2 = dL/dy_hat * dy_hat/dw2 = -1.24 * 1.1 = -1.364
+
+1d — Gradient dL/dw1 :
+    dL/da1 = dL/dy_hat * w2 = -1.24 * 0.8 = -0.992
+    da1/dz1 = 1 (car z1 > 0, dérivée de ReLU = 1)
+    dz1/dw1 = x = 2.0
+    dL/dw1 = -0.992 * 1 * 2.0 = -1.984
+
+=============================================================
+EXERCICE 2 : Impact du Learning Rate
+=============================================================
+
+Utilise les gradients calculés en Exercice 1.
+Poids initiaux : w1 = 0.5, w2 = 0.8
+
+Question 2a : Mettez à jour w1 et w2 avec lr = 0.1 (SGD).
+Question 2b : Mettez à jour avec lr = 1.0. Que se passe-t-il ?
+Question 2c : Quel learning rate recommandez-vous et pourquoi ?
+
+CORRECTION EXERCICE 2 :
+
+2a — Mise à jour avec lr = 0.1 :
+    w2_new = w2 - lr * dL/dw2 = 0.8 - 0.1 * (-1.364) = 0.8 + 0.1364 = 0.9364
+    w1_new = w1 - lr * dL/dw1 = 0.5 - 0.1 * (-1.984) = 0.5 + 0.1984 = 0.6984
+    Les poids augmentent (gradient négatif → direction correcte vers la cible).
+
+2b — Mise à jour avec lr = 1.0 :
+    w2_new = 0.8 - 1.0 * (-1.364) = 2.164
+    w1_new = 0.5 - 1.0 * (-1.984) = 2.484
+    Mise à jour trop grande → risque d'oscillation ou de divergence.
+
+2c — Recommandation :
+    lr = 0.001 à 0.01 pour SGD, lr = 0.001 pour Adam.
+    Un lr trop grand provoque la divergence, un lr trop petit ralentit l'apprentissage.
+    La validation loss permet de choisir le lr optimal.
+
+=============================================================
+EXERCICE 3 : Vanishing Gradient avec Sigmoid
+=============================================================
+
+Soit un réseau profond à 4 couches, toutes avec activation sigmoid.
+La dérivée de sigmoid vaut au maximum 0.25 (à x=0).
+
+Question 3a : Si le gradient en sortie vaut 1.0, estimez le gradient à la couche 1.
+Question 3b : Comparez avec ReLU. Que concluez-vous ?
+Question 3c : Proposez deux solutions au problème du vanishing gradient.
+
+CORRECTION EXERCICE 3 :
+
+3a — Gradient avec sigmoid (4 couches) :
+    dL/dW1 ≈ 1.0 * 0.25 * 0.25 * 0.25 * 0.25 = 1.0 * 0.25^4 = 0.0039
+    Le gradient est réduit de 99.6% ! Les poids des premières couches n'apprennent plus.
+
+3b — Comparaison avec ReLU :
+    Dérivée ReLU = 1 pour x > 0. Le gradient n'est pas atténué.
+    dL/dW1 ≈ 1.0 * 1 * 1 * 1 * 1 = 1.0 (si tous les neurones sont actifs)
+    ReLU préserve le gradient à travers les couches profondes.
+
+3c — Solutions au vanishing gradient :
+    Solution 1 : Utiliser ReLU ou ses variantes (Leaky ReLU, ELU, GELU)
+    Solution 2 : Connexions résiduelles (ResNet) : y = F(x) + x
+                 Le gradient court-circuite les couches via la connexion +x.
+    Solution 3 : Batch Normalization (normalise les activations, stabilise les gradients)
+    Solution 4 : Initialisation de poids adaptée (He pour ReLU, Glorot pour tanh)
+
+=============================================================
+EXERCICE 4 : Comparaison Softmax vs Sigmoid
+=============================================================
+
+Problème de classification : 3 classes (A, B, C).
+Logits (sorties avant activation) : [2.0, 1.0, 0.5]
+
+Question 4a : Calculez les probabilités avec Softmax.
+Question 4b : Calculez les probabilités avec Sigmoid indépendant.
+Question 4c : Pourquoi Softmax est-il préférable pour la classification multiclasse ?
+
+CORRECTION EXERCICE 4 :
+
+4a — Softmax :
+    exp([2.0, 1.0, 0.5]) = [7.389, 2.718, 1.649]
+    somme = 11.756
+    softmax = [7.389/11.756, 2.718/11.756, 1.649/11.756]
+            = [0.628, 0.231, 0.140]
+    Vérification : 0.628 + 0.231 + 0.140 = 0.999 ≈ 1.0 ✓
+
+4b — Sigmoid indépendant :
+    sigmoid(2.0) = 0.880
+    sigmoid(1.0) = 0.731
+    sigmoid(0.5) = 0.622
+    somme = 2.233 ≠ 1.0 → impossible à interpréter comme distribution de probabilité.
+
+4c — Pourquoi Softmax :
+    Softmax garantit que les probabilités somment à 1 (distribution de probabilité valide).
+    Elle introduit une compétition entre les classes : augmenter la probabilité de A
+    diminue nécessairement celle de B et C.
+    Sigmoid indépendant peut attribuer une haute probabilité à plusieurs classes simultanément,
+    ce qui est incohérent pour une classification exclusive.

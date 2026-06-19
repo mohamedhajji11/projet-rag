@@ -1,0 +1,51 @@
+# ============================================================
+# P4 RAG Hybride Contextualisé — Dépendances Python
+# ============================================================
+
+# --- Core LLM & RAG ---
+ollama
+rank-bm25>=0.2.2
+fastmcp                     # Serveur MCP (manquait)
+
+# --- Vector DB & Storage ---
+chromadb>=0.4.22
+
+# --- Embeddings & Reranking ---
+sentence-transformers>=2.2.2
+torch>=2.1.0
+transformers>=4.35.0
+
+# --- Document Processing ---
+pymupdf                     # Extraction PDF (manquait)
+
+# --- LangChain (optionnel, fallbacks intégrés) ---
+langchain-text-splitters>=0.0.1
+langchain-community>=0.0.20
+langchain-ollama>=0.1.0
+langchain-chroma>=0.1.0
+
+# --- Evaluation ---
+pandas>=2.0.0
+numpy>=1.24.0
+matplotlib>=3.7.0
+
+# --- Utilities ---
+python-dotenv>=1.0.0
+tqdm>=4.65.0
+pydantic>=2.0.0
+
+# --- MCP Client ---
+mcp                         # SDK client MCP
+
+# --- Web Interface ---
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# --- Testing ---
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# --- Development (optionnel) ---
+# black>=23.0.0
+# flake8>=6.0.0
+# mypy>=1.5.0

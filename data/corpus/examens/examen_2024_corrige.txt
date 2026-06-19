@@ -1,0 +1,180 @@
+ENSAM Meknès — Module IA Agentique 4A
+EXAMEN FINAL 2024 — CORRIGÉ OFFICIEL
+Auteur : Prof. Hajji Tarik
+Durée : 2h — Tous documents interdits
+
+=============================================================
+PARTIE A : Questions de Cours (8 points)
+=============================================================
+
+Q1 (2 pts) : Expliquez la différence fondamentale entre le retrieval lexical BM25
+et le retrieval dense par embeddings.
+
+RÉPONSE ATTENDUE (2 pts) :
+Le retrieval lexical BM25 repose sur la correspondance exacte des termes entre
+la requête et les documents. Il calcule un score basé sur la fréquence des termes
+(TF) et leur rareté dans le corpus (IDF). Avantage : robuste sur les termes spécifiques
+et acronymes. Limite : ne comprend pas la sémantique, rate les synonymes.
+
+Le retrieval dense transforme requête et documents en vecteurs numériques denses
+via un modèle d'embedding. La recherche se fait par similarité cosinus dans l'espace
+vectoriel. Avantage : capture le sens et les paraphrases. Limite : peut rater les
+termes très spécifiques, sensible au domaine du modèle d'embedding.
+
+Barème : 1 pt pour BM25 (définition + limite), 1 pt pour dense (définition + limite).
+
+---
+
+Q2 (2 pts) : Qu'est-ce que le vanishing gradient ? Dans quel contexte apparaît-il
+et comment y remédier ?
+
+RÉPONSE ATTENDUE (2 pts) :
+Le vanishing gradient est le phénomène par lequel les gradients deviennent
+exponentiellement petits lors de la rétropropagation dans des réseaux profonds.
+Il se produit avec les fonctions d'activation sigmoid et tanh dont les dérivées
+sont inférieures à 0.25. En multipliant ces dérivées sur de nombreuses couches,
+le gradient tend vers 0 et les premières couches n'apprennent plus.
+
+Solutions : (1) Utiliser ReLU dont la dérivée est 1 pour x>0. (2) Connexions résiduelles
+qui permettent au gradient de court-circuiter les couches. (3) Batch Normalization.
+
+Barème : 1 pt pour la définition et le contexte, 1 pt pour les solutions.
+
+---
+
+Q3 (2 pts) : Décrivez le pipeline RAG standard en distinguant la phase offline
+et la phase online.
+
+RÉPONSE ATTENDUE (2 pts) :
+Phase offline (indexation, effectuée une seule fois) :
+    Documents → Chunking → Embedding → Stockage base vectorielle + index BM25
+Cette phase prépare la base de connaissances interrogeable.
+
+Phase online (inférence, à chaque requête) :
+    Question → Embedding requête → Retrieval top-K chunks → Construction du prompt
+    → LLM génère réponse ancrée dans le contexte → Réponse avec citations
+
+Barème : 1 pt par phase (description complète des étapes).
+
+---
+
+Q4 (2 pts) : Définissez le score de Faithfulness dans RAGAS.
+Donnez un exemple concret de réponse non-fidèle.
+
+RÉPONSE ATTENDUE (2 pts) :
+Faithfulness mesure la proportion d'affirmations dans la réponse générée
+qui sont supportées par le contexte récupéré.
+Formule : Faithfulness = nb_affirmations_supportées / nb_affirmations_totales
+
+Exemple de réponse non-fidèle :
+Contexte : "Adam utilise un learning rate de 0.001 par défaut."
+Réponse LLM : "Adam utilise lr=0.001 et converge toujours en moins de 100 epochs."
+L'affirmation sur les 100 epochs n'est pas dans le contexte → hallucination.
+Faithfulness = 1/2 = 0.50 (insuffisant).
+
+Barème : 1 pt pour la définition avec formule, 1 pt pour l'exemple pertinent.
+
+=============================================================
+PARTIE B : Exercice Pratique (12 points)
+=============================================================
+
+CONTEXTE : Vous êtes chargé d'évaluer deux variantes d'un pipeline RAG
+sur un corpus de cours universitaires francophones.
+
+Données expérimentales obtenues sur 20 questions de test :
+
+Variante V1 (BM25 seul) :
+    Faithfulness : 0.61, Context Recall : 0.55, Latence moy. : 2.3s
+
+Variante V3 (Hybride BM25+Dense+RRF) :
+    Faithfulness : 0.82, Context Recall : 0.74, Latence moy. : 8.7s
+
+---
+
+Q5 (3 pts) : Analysez ces résultats. La variante V3 valide-t-elle l'hypothèse
+que le RAG hybride surpasse le RAG lexical ?
+
+RÉPONSE ATTENDUE (3 pts) :
+Oui, V3 valide l'hypothèse sur les métriques de qualité :
+- Faithfulness : +34.4% (0.82 vs 0.61). L'amélioration est significative.
+- Context Recall : +34.5% (0.74 vs 0.55). V3 récupère bien plus de chunks utiles.
+
+Cependant, V3 est 3.78x plus lent (8.7s vs 2.3s).
+
+Conclusion nuancée : V3 est meilleur pour les applications où la qualité prime
+sur la vitesse. Pour des applications temps-réel contraintes, il faudrait
+évaluer si le gain de qualité justifie le coût en latence.
+
+Barème : 1 pt analyse métriques, 1 pt analyse latence, 1 pt conclusion nuancée.
+
+---
+
+Q6 (3 pts) : Calculez le taux d'hallucination de V1 et V3.
+Commentez l'impact du retrieval sur les hallucinations.
+
+RÉPONSE ATTENDUE (3 pts) :
+Taux hallucination = 1 - Faithfulness
+
+V1 : taux = 1 - 0.61 = 0.39 → 39% des affirmations ne sont pas supportées.
+V3 : taux = 1 - 0.82 = 0.18 → 18% des affirmations non supportées.
+
+Interprétation :
+Lorsque le retrieval est faible (V1, Context Recall = 0.55), le LLM doit
+"combler les lacunes" avec ses connaissances paramétriques, ce qui génère des
+hallucinations. Avec V3, le contexte récupéré est plus riche et pertinent,
+ce qui ancre mieux le LLM dans les sources.
+
+Conclusion : un meilleur retrieval réduit directement les hallucinations.
+La qualité du retrieval est le facteur le plus impactant sur la faithfulness.
+
+Barème : 1 pt calculs, 1 pt interprétation, 1 pt conclusion sur la relation retrieval/hallucination.
+
+---
+
+Q7 (3 pts) : Proposez une stratégie pour améliorer encore V3.
+Justifiez votre choix en termes de rapport qualité/latence sur CPU.
+
+RÉPONSE ATTENDUE (3 pts) :
+Proposition V4 : RAG hybride + Reranker cross-encoder.
+
+Après le retrieval V3 (top-15 chunks), appliquer cross-encoder/ms-marco-MiniLM-L-6-v2
+pour re-scorer et garder les top-5 chunks les plus pertinents.
+
+Justification :
+Le reranker cross-encoder évalue chaque (question, chunk) comme une paire,
+capturant des relations plus fines que le retrieval seul. Il améliore Context Precision
+en éliminant les chunks récupérés mais peu utiles.
+
+Impact sur CPU : latence estimée +5-10s supplémentaires (15-20s total).
+Acceptable si la qualité dépasse le seuil cible (Faithfulness > 0.85).
+
+Alternative légère : Query Rewriting. Reformuler la question avant retrieval.
+Coût : 1 appel LLM supplémentaire (~3-5s). Améliore Context Recall sur les questions
+ambiguës ou mal formulées.
+
+Recommandation : tester V4 et V5 et comparer les gains par rapport au coût en latence.
+
+Barème : 1 pt stratégie proposée + technologie, 1 pt justification, 1 pt analyse CPU.
+
+---
+
+Q8 (3 pts) : Pourquoi est-il important de construire le goldset AVANT
+d'optimiser le système RAG ? Donnez un exemple concret de biais possible.
+
+RÉPONSE ATTENDUE (3 pts) :
+Le goldset est le jeu de test de référence avec les questions et réponses attendues.
+Le construire avant d'optimiser le système évite le "data leakage" : si on construit
+les questions après avoir vu les réponses du système, on risque de créer des questions
+que le système répond bien, biaisant positivement l'évaluation.
+
+Exemple concret de biais :
+Si on optimise le chunking (ex: chunk_size=256) et qu'ensuite on crée des questions
+basées sur les chunks qui existent dans l'index, le système aura un avantage artificiel.
+Les questions sembleraient "parfaites" pour ce chunking, alors qu'elles ne reflètent
+pas les vraies questions des utilisateurs.
+
+Bonne pratique : collecter les vraies questions que les étudiants posent sur le cours,
+les annoter manuellement avec les réponses correctes, puis figer ce goldset avant
+tout développement du pipeline RAG.
+
+Barème : 1 pt définition data leakage, 1 pt exemple concret, 1 pt bonne pratique.

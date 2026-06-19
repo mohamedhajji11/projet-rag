@@ -1,0 +1,34 @@
+.venv/
+.venv311/
+__pycache__/
+*.pyc
+
+# Data (sauf structure)
+data/corpus_clean/
+data/index/chromadb/
+data/index/*.pkl
+data/index/*.db
+data/results/logs/
+
+# Environment
+.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz

@@ -1,0 +1,128 @@
+ENSAM Meknès — Module IA Agentique 4A
+Cours 02 : Mécanisme d'Attention et Transformers
+Auteur : Prof. Hajji Tarik
+
+=============================================================
+1. MOTIVATION : LIMITES DES RNN
+=============================================================
+
+Les réseaux récurrents (RNN, LSTM, GRU) traitent les séquences de manière séquentielle,
+ce qui crée deux problèmes majeurs :
+- Dépendances à longue portée difficiles à capturer (les informations du début sont oubliées)
+- Impossible à paralléliser (chaque token attend le précédent)
+
+Le mécanisme d'attention, introduit par Bahdanau et al. (2015), puis le Transformer
+(Vaswani et al., 2017 — "Attention Is All You Need") ont résolu ces limitations.
+
+=============================================================
+2. MÉCANISME D'ATTENTION
+=============================================================
+
+2.1 Intuition
+L'attention permet à chaque token de "regarder" tous les autres tokens et
+de pondérer leur importance pour sa représentation courante.
+
+Exemple : dans "La banque sur la rivière", le mot "banque" doit savoir
+s'il désigne un établissement financier ou une rive. L'attention lui permet
+de consulter "rivière" pour lever l'ambiguïté.
+
+2.2 Formule de l'attention Scaled Dot-Product
+    Attention(Q, K, V) = softmax(Q * K^T / sqrt(dk)) * V
+
+Où :
+- Q (Query)  : ce que le token cherche
+- K (Key)    : ce que chaque token propose
+- V (Value)  : l'information que chaque token transmet si sélectionné
+- dk         : dimension des clés (facteur d'échelle pour stabiliser les gradients)
+
+Le produit Q * K^T donne un score de similarité entre chaque paire de tokens.
+La softmax convertit ces scores en poids d'attention (somme = 1).
+La multiplication par V produit une représentation pondérée.
+
+2.3 Multi-Head Attention
+Au lieu d'une seule attention, on apprend h "têtes" d'attention en parallèle,
+chacune avec ses propres projections Wq, Wk, Wv :
+
+    MultiHead(Q, K, V) = Concat(head1, ..., headh) * Wo
+    headi = Attention(Q*Wqi, K*Wki, V*Wvi)
+
+Chaque tête apprend un aspect différent des relations entre tokens.
+Exemple : une tête pour la syntaxe, une pour la sémantique, une pour la coréférence.
+
+=============================================================
+3. ARCHITECTURE DU TRANSFORMER
+=============================================================
+
+3.1 Encoder
+Composé de N blocs identiques (N=6 dans le papier original).
+Chaque bloc contient :
+1. Multi-Head Self-Attention
+2. Add & Norm (connexion résiduelle + Layer Normalization)
+3. Feed-Forward Network (FFN) : deux couches linéaires avec ReLU
+4. Add & Norm
+
+3.2 Decoder
+Similaire à l'encoder mais avec :
+1. Masked Multi-Head Self-Attention (masque les tokens futurs)
+2. Cross-Attention (Q vient du decoder, K et V viennent de l'encoder)
+3. FFN
+
+3.3 Positional Encoding
+Le Transformer n'a pas de notion d'ordre natif (contrairement aux RNN).
+On ajoute un encodage positionnel aux embeddings :
+    PE(pos, 2i)   = sin(pos / 10000^(2i/d_model))
+    PE(pos, 2i+1) = cos(pos / 10000^(2i/d_model))
+
+Cela permet au modèle d'inférer la position relative des tokens.
+
+=============================================================
+4. LARGE LANGUAGE MODELS (LLM)
+=============================================================
+
+4.1 Définition
+Un LLM est un Transformer de grande taille (milliards de paramètres) pré-entraîné
+sur de larges corpus textuels pour prédire le token suivant (language modeling).
+
+4.2 Pré-entraînement
+Objectif : prédire le token masqué (BERT — Masked LM) ou le token suivant (GPT — Causal LM).
+Le modèle apprend des représentations générales du langage, du raisonnement et des faits.
+
+4.3 Fine-tuning et RLHF
+Instruction tuning : affiner sur des paires (instruction, réponse) pour suivre des instructions.
+RLHF (Reinforcement Learning from Human Feedback) : aligner le modèle sur les préférences humaines.
+
+4.4 Limitations des LLM
+- Hallucinations : le modèle génère des faits plausibles mais faux
+- Connaissance figée : pas de mise à jour après l'entraînement
+- Fenêtre contextuelle limitée : typiquement 4k à 128k tokens
+- Coût d'inférence élevé pour les grands modèles
+
+C'est précisément pour pallier les hallucinations et la connaissance figée
+que le RAG (Retrieval-Augmented Generation) a été introduit.
+
+=============================================================
+5. EMBEDDINGS ET REPRÉSENTATIONS VECTORIELLES
+=============================================================
+
+5.1 Word Embeddings
+Un embedding est une représentation dense d'un token dans un espace vectoriel continu.
+Propriété clé : des tokens sémantiquement proches ont des embeddings proches.
+
+Exemple célèbre (Word2Vec) :
+    vecteur("roi") - vecteur("homme") + vecteur("femme") ≈ vecteur("reine")
+
+5.2 Sentence Embeddings
+Pour le RAG, on a besoin de représenter des phrases entières, pas seulement des mots.
+Les modèles comme sentence-transformers (SBERT) produisent un vecteur par phrase.
+
+5.3 Similarité Cosinus
+La similarité entre deux embeddings se mesure par le cosinus de l'angle :
+    similarity(A, B) = (A · B) / (||A|| * ||B||)
+
+Valeur entre -1 et 1. Plus proche de 1 = plus similaires.
+C'est la métrique utilisée dans ChromaDB et FAISS pour le retrieval dense.
+
+5.4 Modèles d'Embedding pour le Français
+- nomic-embed-text : modèle Ollama local, bon compromis qualité/vitesse
+- intfloat/multilingual-e5-base : excellent support français, HuggingFace
+- sentence-transformers/paraphrase-multilingual-mpnet-base-v2 : robuste sur corpus académiques
